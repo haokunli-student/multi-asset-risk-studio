@@ -1,0 +1,20 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+.env
+.DS_Store
+.idea/
+.vscode/
+
+# Local market data caches and generated exports
+data/
+*.csv
+*.parquet
+*.pkl
+reports/*.md
+reports/*.html
+reports/*.json
+!reports/SAMPLE_TEARSHEET.md
