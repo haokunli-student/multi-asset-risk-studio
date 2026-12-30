@@ -50,8 +50,21 @@ def fetch_etf_returns(
     start: str = "2007-01-01",
     end: str | None = None,
     cache_dir: Path = Path("data"),
+    use_cache: bool = True,
 ) -> pd.DataFrame:
     """Download adjusted daily returns via yfinance and cache locally."""
+    cache_path = cache_dir / "etf_daily_returns.parquet"
+    if use_cache and cache_path.exists():
+        cached = pd.read_parquet(cache_path)
+        if all(t in cached.columns for t in tickers):
+            sub = cached[tickers]
+            if start is not None:
+                sub = sub.loc[start:]
+            if end is not None:
+                sub = sub.loc[:end]
+            if not sub.empty:
+                return sub
+
     import yfinance as yf
 
     cache_dir.mkdir(parents=True, exist_ok=True)
@@ -60,5 +73,5 @@ def fetch_etf_returns(
     if not isinstance(prices, pd.DataFrame):
         prices = prices.to_frame(name=tickers[0])
     returns = prices.pct_change().dropna(how="all")
-    returns.to_parquet(cache_dir / "etf_daily_returns.parquet")
+    returns.to_parquet(cache_path)
     return returns

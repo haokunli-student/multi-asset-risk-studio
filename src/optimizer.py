@@ -24,12 +24,21 @@ def inverse_volatility_weights(returns: pd.DataFrame, lookback: int = 252) -> di
 def min_variance_weights(returns: pd.DataFrame, lookback: int = 252) -> dict[str, float]:
     """Long-only minimum-variance portfolio weights summing to 1."""
     window = returns.tail(lookback).dropna()
-    cov = window.cov().to_numpy(dtype=float)
+    # Scale daily covariance to annualized variance so SLSQP gradients are well-conditioned.
+    cov = window.cov().to_numpy(dtype=float) * 252.0
     n = cov.shape[0]
     init = np.ones(n) / n
     bounds = [(0.0, 1.0)] * n
     constraints = [{"type": "eq", "fun": lambda w: np.sum(w) - 1.0}]
-    res = minimize(lambda w: float(w @ cov @ w), init, method="SLSQP", bounds=bounds, constraints=constraints)
+    res = minimize(
+        lambda w: float(w @ cov @ w),
+        init,
+        jac=lambda w: 2.0 * (cov @ w),
+        method="SLSQP",
+        bounds=bounds,
+        constraints=constraints,
+        options={"ftol": 1e-12, "maxiter": 500},
+    )
     w = res.x if res.success else init
     w = np.clip(w, 0.0, 1.0)
     w = w / np.sum(w)
